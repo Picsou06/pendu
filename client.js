@@ -49,12 +49,6 @@ connection.onmessage = message => {
 		wordLengthDiv.textContent = word;
 		disableAllLetters();
 		showGameMessage('PERDU !', 'defeat');
-	} else if (parts[0] === 'WORD_GUESSED') {
-		testedLetters.push(parts[1]);
-		updateTestedErrorLettersDisplay();
-		if (parts[2] == "FALSE") {
-			updateErrorsDisplay();
-		}
 	} else if (parts[0] === 'VICTORY') {
 		disableAllLetters();
 		showGameMessage('GAGNÉ !', 'victory');

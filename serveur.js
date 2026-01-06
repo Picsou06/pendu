@@ -26,7 +26,6 @@ const wss = new WebSocket.Server({ server });
 
 let clients = [];
 let guessedLetters = [];
-let guessedWords = [];
 let errorCounter = 0;
 let wordToGuess;
 
@@ -60,9 +59,6 @@ wss.on('connection', ws => {
 				}
 				ws.send((`LETTER_GUESSED ${letter} ` + emplacements).toLocaleUpperCase());
 			}
-			for (const guess of guessedWords) {
-				ws.send((`WORD_GUESSED ${guess} ` + (guess === wordToGuess)).toLocaleUpperCase());
-			}
 			for (const user of clients) {
 				if (user !== ws) {
 					ws.send(`CONNECTED ${user.pseudo.toLocaleUpperCase()}`);
@@ -89,21 +85,6 @@ wss.on('connection', ws => {
 			} else if (errorCounter >= 10) {
 				loose();
 			}
-		} else if (message.startsWith('GUESS')) {
-			const guess = message.split(' ')[1].toLowerCase();
-			if (guessedWords.includes(guess)) {
-				return;
-			}
-			guessedWords.push(guess);
-			broadcast(`WORD_GUESSED ${guess} ` + (guess === wordToGuess));
-			if (guess !== wordToGuess) {
-				errorCounter++;
-			} else {
-				victory();
-			}
-			if (errorCounter >= 10) {
-				loose();
-			}
 		}
 	});
 });
@@ -111,7 +92,6 @@ wss.on('connection', ws => {
 function resetGame() {
 	errorCounter = 0;
 	guessedLetters = [];
-	guessedWords = [];
 	chooseWord();
 	broadcast(`WORD_LENGTH ${wordToGuess.length}`);
 }
