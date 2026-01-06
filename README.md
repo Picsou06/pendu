@@ -2,6 +2,8 @@
 
 Un jeu du pendu interactif et multijoueur en temps réel, développé avec Node.js, Express et WebSocket.
 
+> ⚠️ **Note :** Projet de cours réalisé en environ 2h dans le cadre du cours TBFAR301. J'ai peut-être un peu pété un câble sur le nombre de fonctionnalités implémentées... 😅
+
 ## 📋 Description
 
 Ce projet est une implémentation moderne du jeu classique du pendu avec les fonctionnalités suivantes :
