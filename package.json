@@ -1,0 +1,9 @@
+{
+    "scripts": {
+        "start": "node serveur.js"
+    },
+    "dependencies": {
+        "express": "^5.2.1",
+        "ws": "^7.0.1"
+    }
+}

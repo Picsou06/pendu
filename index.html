@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+	<head>
+		<meta charset="utf-8" />
+		<title>Pendu</title>
+		<style>
+			html, body {
+				height: 100%;
+				margin: 0;
+			}
+			.game {
+				height: 100vh;
+				display: none;
+			}
+			.right {
+				width: 25%;
+				box-sizing: border-box;
+				padding: 16px;
+			}
+			.left {
+				width: 75%;
+				box-sizing: border-box;
+				padding: 16px;
+				display: flex;
+				flex-direction: column;
+				gap: 16px;
+				border-right: 1px solid #ddd;
+			}
+			.left > .block {
+				padding: 12px;
+				border: 1px solid #ccc;
+				border-radius: 6px;
+				background: #fafafa;
+				overflow: auto;
+			}
+
+			#left-top   { flex: 0 0 75%; }
+			#left-bottom{ flex: 0 0 15%; }
+
+			.right > .block {
+				height: 100%;
+				padding: 12px;
+				border: 1px solid #ccc;
+				border-radius: 6px;
+				background: #fff;
+				overflow: auto;
+			}
+			ul { margin: 6px 0; padding: 0 0 0 18px; }
+			form { margin-top: 8px; }
+		.letter-button {
+			width: 40px;
+			height: 40px;
+			font-size: 24px;
+			text-transform: uppercase;
+			margin: 4px;
+		}
+
+		#alphabets {
+			text-align: center;
+		}
+
+		#mot {
+			font-size: 48px;
+			font-weight: bold;
+			letter-spacing: 8px;
+			display: block;
+			text-align: center;
+			margin: 20px 0;
+		}
+
+		#teste {
+			font-size: 20px;
+			font-weight: normal;
+			display: flex;
+			flex-wrap: wrap;
+			gap: 8px;
+			margin-top: 10px;
+		}
+
+		.tested-letter {
+			background: #e8eaf6;
+			color: #5c6bc0;
+			border: 2px solid #5c6bc0;
+			padding: 8px 12px;
+			border-radius: 8px;
+			font-size: 18px;
+			font-weight: bold;
+			box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+			min-width: 35px;
+			text-align: center;
+		}
+
+		#left-bottom {
+			display: flex;
+			flex-direction: column;
+		}
+
+		#left-bottom > p {
+			margin: 0 0 10px 0;
+			font-size: 20px;
+			font-weight: bold;
+			color: #333;
+		}
+
+		#left-bottom ul {
+			font-size: 20px;
+			display: flex;
+			align-items: center;
+			gap: 10px;
+		}
+
+			#login {
+				position: absolute;
+				top: 50%;
+				left: 50%;
+				transform: translate(-50%, -50%);
+				padding: 24px;
+				border: 1px solid #ccc;
+				border-radius: 6px;
+				background: #fafafa;
+				text-align: center;
+			}
+		#pendu {
+			border: 1px solid #ccc;
+			background: #fff;
+			display: block;
+			margin: 12px auto;
+			width: 80%;
+			max-width: 600px;
+			height: 400px;
+		}
+
+			#game-message {
+				position: absolute;
+				top: 50%;
+				left: 50%;
+				transform: translate(-50%, -50%);
+				font-size: 72px;
+				font-weight: bold;
+				padding: 40px 80px;
+				border-radius: 12px;
+				text-align: center;
+				display: none;
+				z-index: 1000;
+				box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+			}
+
+			#game-message.victory {
+				color: #fff;
+				background: #28a745;
+			}
+
+			#game-message.defeat {
+				color: #fff;
+				background: #dc3545;
+			}
+		</style>
+	</head>
+	<body>
+		<div id="game-message"></div>
+		<div class="game">
+			<div class="left">
+				<div class="block" id="left-top">
+					<span id="mot"></span>
+					<canvas id="pendu"></canvas>
+					<div id="alphabets"></div>
+				</div>			<div class="block" id="left-bottom">
+				<p>Lettres testées:</p>
+				<div id="teste"></div>
+			</div>
+			</div>
+
+			<div class="right">
+				<div class="block" id="right-block">
+					<h3>Joueurs:</h3>
+					<ul id="joueurs"></ul>
+				</div>
+			</div>
+		</div>
+		<div id="login">
+			<h2>Entrez votre nom pour jouer au pendu</h2>
+			<form id="login-form">
+				<input type="text" id="username" placeholder="Votre nom" required />
+				<button type="submit">Jouer</button>
+			</form>
+		</div>
+
+		<script src="client.js"></script>
+	</body>
+</html>
