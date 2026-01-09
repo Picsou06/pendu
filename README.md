@@ -1,12 +1,12 @@
 # 🎮 Jeu du Pendu Multijoueur
 
-Un jeu du pendu interactif et multijoueur en temps réel, développé avec Node.js, Express et WebSocket.
+Un jeu du pendu interactif et multijoueur en temps réel, développé avec Node.js, Express et MQTT.
 
 ## 📋 Description
 
 Ce projet est une implémentation moderne du jeu classique du pendu avec les fonctionnalités suivantes :
 - **Multijoueur en temps réel** : Plusieurs joueurs peuvent jouer simultanément sur la même partie
-- **Synchronisation temps réel** : Utilisation de WebSocket pour la communication instantanée entre clients
+- **Synchronisation temps réel** : Utilisation de MQTT pour la communication instantanée entre clients
 - **Sauvegarde automatique** : Le nom d'utilisateur est sauvegardé localement pour une reconnexion rapide
 - **Dictionnaire français** : Mots tirés d'un fichier de vocabulaire français
 
@@ -79,25 +79,29 @@ pendu/
 - **Backend** :
   - Node.js
   - Express.js (serveur HTTP)
-  - WebSocket (ws) (communication temps réel)
+  - MQTT (mqtt) (communication temps réel)
+  - Broker MQTT public : test.mosquitto.org
 
 ## 🌐 Fonctionnalités réseau
 
-Le jeu supporte le multijoueur sur réseau local :
-- Les joueurs sur le même réseau peuvent se connecter en utilisant l'adresse IP du serveur
+Le jeu supporte le multijoueur via MQTT :
+- Les joueurs n'importe où peuvent se connecter en utilisant le broker MQTT public
 - Tous les joueurs voient les mêmes lettres testées et jouent ensemble
 - La liste des joueurs connectés est affichée en temps réel
-- Les déconnexions sont gérées automatiquement
+- Communication via topics MQTT :
+  - `pendu/client/{clientId}` : messages client vers serveur
+  - `pendu/server` : messages broadcast serveur vers tous les clients
+  - `pendu/server/{clientId}` : messages serveur vers un client spécifique
 
 ## 📝 Protocole de communication
 
-Le serveur et les clients communiquent via WebSocket avec les messages suivants :
+Le serveur et les clients communiquent via MQTT avec les messages suivants :
 
-### Messages Client → Serveur
+### Messages Client → Serveur (topic: pendu/client/{clientId})
 - `NEW_CLIENT [pseudo]` : Connexion d'un nouveau joueur
 - `LETTER [lettre]` : Proposition d'une lettre
 
-### Messages Serveur → Client
+### Messages Serveur → Client (topics: pendu/server et pendu/server/{clientId})
 - `WORD_LENGTH [longueur]` : Longueur du mot à deviner
 - `LETTER_GUESSED [lettre] [positions]` : Résultat d'une tentative de lettre
 - `VICTORY [mot]` : Partie gagnée

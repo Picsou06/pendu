@@ -1,5 +1,5 @@
 const express = require('express');
-const WebSocket = require('ws');
+const mqtt = require('mqtt');
 const path = require('path');
 
 // Création du serveur Express
@@ -21,73 +21,105 @@ const server = app.listen(port, host, () => {
 	console.log(`Accessible depuis le réseau local sur http://votre-ip:${port}`);
 });
 
-// Création du serveur WebSocket attaché au serveur HTTP
-const wss = new WebSocket.Server({ server });
+// Connexion au broker MQTT
+const mqttClient = mqtt.connect('mqtt://test.mosquitto.org:1883');
 
-let clients = [];
+let clients = {};
 let guessedLetters = [];
 let errorCounter = 0;
 let wordToGuess;
 
-// Lorsqu'un client se connecte on reçoit un événement 'connection'
-wss.on('connection', ws => {
-	// Lorsqu'il nous envoie un message on reçoit un événement message ainsi que le message !
-	ws.on('message', message => {
-		console.log(`Received message => ${message}`);
+mqttClient.on('connect', () => {
+	console.log('Connecté au broker MQTT');
+	mqttClient.subscribe('pendu/client/#');
+});
+
+mqttClient.on('message', (topic, payload) => {
+	const message = payload.toString();
+	console.log(`Received message => ${message} on topic ${topic}`);
+	
+	if (topic.startsWith('pendu/client/')) {
+		const clientId = topic.split('/')[2];
+		
 		if (message.startsWith('NEW_CLIENT')) {
-			let pseudo = message.split(' ').slice(1).join(' ').trim();
-			pseudo = pseudo.replace(' ', '-').substring(0, 20);
-			pseudo = pseudo.replace(/[^a-zA-Z0-9-]/g, '_');
-			if (pseudo) {
-				ws.pseudo = pseudo;
-			} else {
-				ws.pseudo = 'Anonyme';
-			}
-			clients.push(ws);
-			broadcast(`CONNECTED ${ws.pseudo}`);
-			console.log(`Client ajouté : ${ws.pseudo}`);
-			if (wordToGuess === undefined) {
-				chooseWord();
-			}
-			ws.send(`WORD_LENGTH ${wordToGuess.length}`);
-			for (const letter of guessedLetters) {
-				var emplacements = [];
-				for (let i = 0; i < wordToGuess.length; i++) {
-					if (wordToGuess[i] === letter) {
-						emplacements.push(i);
-					}
-				}
-				ws.send((`LETTER_GUESSED ${letter} ` + emplacements).toLocaleUpperCase());
-			}
-			for (const user of clients) {
-				if (user !== ws) {
-					ws.send(`CONNECTED ${user.pseudo.toLocaleUpperCase()}`);
-				}
-			}
+			processNewClient(clientId, message);
 		} else if (message.startsWith('LETTER')) {
-			const letter = message.split(' ')[1].toLowerCase();
-			if (guessedLetters.includes(letter) || (letter >= 'a' && letter <= 'z' && letter.length !== 1)) {
-				return;
-			}
-			guessedLetters.push(letter);
-			var emplacements = [];
-			for (let i = 0; i < wordToGuess.length; i++) {
-				if (wordToGuess[i] === letter) {
-					emplacements.push(i);
-				}
-			}
-			broadcast(`LETTER_GUESSED ${letter} ` + emplacements);
-			if (!wordToGuess.includes(letter)) {
-				errorCounter++;
-			}
-			if (isWordGuessed()) {
-				victory();
-			} else if (errorCounter >= 10) {
-				loose();
+			processLetter(message);
+		}
+	}
+});
+
+function processNewClient(clientId, message) {
+	let pseudo = message.split(' ').slice(1).join(' ').trim();
+	pseudo = pseudo.replace(' ', '-').substring(0, 20);
+	pseudo = pseudo.replace(/[^a-zA-Z0-9-]/g, '_');
+	if (!pseudo) {
+		pseudo = 'Anonyme';
+	}
+	
+	clients[clientId] = { pseudo: pseudo };
+	broadcast(`CONNECTED ${pseudo}`);
+	console.log(`Client ajouté : ${pseudo}`);
+	
+	if (wordToGuess === undefined) {
+		chooseWord();
+	}
+	
+	sendToClient(clientId, `WORD_LENGTH ${wordToGuess.length}`);
+	sendGameState(clientId);
+	sendConnectedUsers(clientId);
+}
+
+function processLetter(message) {
+	const letter = message.split(' ')[1].toLowerCase();
+	if (guessedLetters.includes(letter)) {
+		return;
+	}
+	if (letter < 'a' || letter > 'z' || letter.length !== 1) {
+		return;
+	}
+	
+	guessedLetters.push(letter);
+	var emplacements = [];
+	for (let i = 0; i < wordToGuess.length; i++) {
+		if (wordToGuess[i] === letter) {
+			emplacements.push(i);
+		}
+	}
+	broadcast(`LETTER_GUESSED ${letter} ` + emplacements);
+	
+	if (!wordToGuess.includes(letter)) {
+		errorCounter++;
+	}
+	
+	if (isWordGuessed()) {
+		victory();
+	} else if (errorCounter >= 10) {
+		loose();
+	}
+}
+
+function sendGameState(clientId) {
+	for (const letter of guessedLetters) {
+		var emplacements = [];
+		for (let i = 0; i < wordToGuess.length; i++) {
+			if (wordToGuess[i] === letter) {
+				emplacements.push(i);
 			}
 		}
-	});
-});
+		const msg = `LETTER_GUESSED ${letter} ` + emplacements;
+		sendToClient(clientId, msg.toLocaleUpperCase());
+	}
+}
+
+function sendConnectedUsers(clientId) {
+	for (const id in clients) {
+		if (id !== clientId) {
+			const pseudo = clients[id].pseudo.toLocaleUpperCase();
+			sendToClient(clientId, `CONNECTED ${pseudo}`);
+		}
+	}
+}
 
 function resetGame() {
 	errorCounter = 0;
@@ -121,24 +153,9 @@ function loose() {
 }
 
 function broadcast(message) {
-	clients.forEach(client => {
-		if (client.readyState === WebSocket.OPEN) {
-			client.send(message.toUpperCase());
-		} else {
-			clients = clients.filter(c => c !== client);
-			broadcast(`DISCONNECTED ${client.pseudo}`);
-		}
-	});
+	mqttClient.publish('pendu/server', message.toUpperCase());
 }
 
-function checkClientConnections() {
-	clients = clients.filter(client => {
-		if (client.readyState !== WebSocket.OPEN) {
-			broadcast(`DISCONNECTED ${client.pseudo}`);
-			return false;
-		}
-		return true;
-	});
+function sendToClient(clientId, message) {
+	mqttClient.publish(`pendu/server/${clientId}`, message);
 }
-
-setInterval(checkClientConnections, 1000);

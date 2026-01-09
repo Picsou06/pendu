@@ -1,80 +1,68 @@
-// On se connecte au serveur - To be completed
+// On se connecte au broker MQTT
 
-// Utilise l'hôte actuel (localhost ou IP du réseau local)
-const wsProtocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-const wsHost = window.location.hostname;
-const wsPort = window.location.port || '8080';
-const connection = new WebSocket(`${wsProtocol}//${wsHost}:${wsPort}`);
+const clientId = 'pendu_' + Math.random().toString(16).substr(2, 8);
+const connection = mqtt.connect('wss://test.mosquitto.org:8081/mqtt');
 let word;
 let errors = 0;
 let testedLetters = [];
 let errorLetters = [];
 
-connection.onopen = () => {
+connection.on('connect', () => {
+	console.log('Connecté au broker MQTT');
+	connection.subscribe('pendu/server');
+	connection.subscribe(`pendu/server/${clientId}`);
 	checkSavedUsername();
-};
+});
 
-connection.onclose = () => {
+connection.on('close', () => {
 	console.error('disconnected');
-	window.location.reload();
-};
+});
 
-connection.onerror = error => {
+connection.on('error', error => {
 	console.error('failed to connect', error);
-	window.location.reload();
-};
+});
 
-connection.onmessage = message => {
-	var parts = message.data.split(' ');
+connection.on('message', (topic, payload) => {
+	const message = payload.toString();
+	var parts = message.split(' ');
 	if (parts[0] === 'WORD_LENGTH') {
 		resetGame();
 		setWordLength(parseInt(parts[1]));
 		createAlphabetButtons();
 	} else if (parts[0] === 'LETTER_GUESSED') {
-		const letter = parts[1];
-		testedLetters.push(letter);
-		disableLetterButton(letter);
-		if (parts[2] == "") {
-			errorLetters.push(letter);
-			updateErrorsDisplay();
-			updateTestedErrorLettersDisplay();
-			return;
-		}
-		const positions = parts[2].split(',').map(pos => parseInt(pos));
-		updateWordDisplay(letter, positions);
+		processLetterGuessed(parts);
 	} else if (parts[0] === 'LOOSE') {
-		const fullWord = parts[1];
-		const wordLengthDiv = document.querySelector('#mot');
-		word = fullWord.split('').join(' ');
-		wordLengthDiv.textContent = word;
-		disableAllLetters();
-		showGameMessage('PERDU !', 'defeat');
+		processLoose(parts[1]);
 	} else if (parts[0] === 'VICTORY') {
-		disableAllLetters();
-		showGameMessage('GAGNÉ !', 'victory');
-	} else if (parts[0] === 'CONNECTED') {
-		addUser(parts[1]);
-	} else if (parts[0] === 'DISCONNECTED') {
-		removeUser(parts[1]);
+		processVictory();
 	}
-};
+});
 
-function addUser(username) {
-	const usersDiv = document.querySelector('#joueurs');
-	const userDiv = document.createElement('div');
-	userDiv.textContent = username;
-	usersDiv.appendChild(userDiv);
+function processLetterGuessed(parts) {
+	const letter = parts[1];
+	testedLetters.push(letter);
+	disableLetterButton(letter);
+	if (parts[2] == "") {
+		errorLetters.push(letter);
+		updateErrorsDisplay();
+		updateTestedErrorLettersDisplay();
+		return;
+	}
+	const positions = parts[2].split(',').map(pos => parseInt(pos));
+	updateWordDisplay(letter, positions);
 }
 
-function removeUser(username) {
-	const usersDiv = document.querySelector('#joueurs');
-	const userDivs = usersDiv.children;
-	for (const userDiv of userDivs) {
-		if (userDiv.textContent === username) {
-			usersDiv.removeChild(userDiv);
-			break;
-		}
-	}
+function processLoose(fullWord) {
+	const wordLengthDiv = document.querySelector('#mot');
+	word = fullWord.split('').join(' ');
+	wordLengthDiv.textContent = word;
+	disableAllLetters();
+	showGameMessage('PERDU !', 'defeat');
+}
+
+function processVictory() {
+	disableAllLetters();
+	showGameMessage('GAGNÉ !', 'victory');
 }
 
 function setWordLength(length) {
@@ -129,7 +117,7 @@ function createAlphabetButtons() {
 		button.id = 'letter-' + letter;
 		button.textContent = letter;
 		button.addEventListener('click', () => {
-			connection.send('LETTER ' + letter);
+			connection.publish(`pendu/client/${clientId}`, 'LETTER ' + letter);
 		});
 		alphabetsDiv.appendChild(button);
 	}
@@ -244,7 +232,7 @@ function showGameMessage(text, type) {
 function checkSavedUsername() {
 	const savedUsername = localStorage.getItem('hangman_username');
 	if (savedUsername) {
-		connection.send('NEW_CLIENT ' + savedUsername);
+		connection.publish(`pendu/client/${clientId}`, 'NEW_CLIENT ' + savedUsername);
 		document.getElementById('login').style.display = 'none';
 		document.querySelector('.game').style.display = 'flex';
 	}
@@ -261,7 +249,7 @@ loginForm.addEventListener('submit', event => {
 	const username = usernameInput.value.trim();
 	if (username) {
 		saveUsername(username);
-		connection.send('NEW_CLIENT ' + username);
+		connection.publish(`pendu/client/${clientId}`, 'NEW_CLIENT ' + username);
 		document.getElementById('login').style.display = 'none';
 		document.querySelector('.game').style.display = 'flex';
 	}

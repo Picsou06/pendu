@@ -12,19 +12,13 @@
 				height: 100vh;
 				display: none;
 			}
-			.right {
-				width: 25%;
-				box-sizing: border-box;
-				padding: 16px;
-			}
 			.left {
-				width: 75%;
+				width: 100%;
 				box-sizing: border-box;
 				padding: 16px;
 				display: flex;
 				flex-direction: column;
 				gap: 16px;
-				border-right: 1px solid #ddd;
 			}
 			.left > .block {
 				padding: 12px;
@@ -37,14 +31,6 @@
 			#left-top   { flex: 0 0 75%; }
 			#left-bottom{ flex: 0 0 15%; }
 
-			.right > .block {
-				height: 100%;
-				padding: 12px;
-				border: 1px solid #ccc;
-				border-radius: 6px;
-				background: #fff;
-				overflow: auto;
-			}
 			ul { margin: 6px 0; padding: 0 0 0 18px; }
 			form { margin-top: 8px; }
 		.letter-button {
@@ -169,13 +155,6 @@
 				<div id="teste"></div>
 			</div>
 			</div>
-
-			<div class="right">
-				<div class="block" id="right-block">
-					<h3>Joueurs:</h3>
-					<ul id="joueurs"></ul>
-				</div>
-			</div>
 		</div>
 		<div id="login">
 			<h2>Entrez votre nom pour jouer au pendu</h2>
@@ -185,6 +164,7 @@
 			</form>
 		</div>
 
+		<script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
 		<script src="client.js"></script>
 	</body>
 </html>
